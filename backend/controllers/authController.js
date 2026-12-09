@@ -136,10 +136,7 @@ const forgotPassword = async (req, res) => {
       registeredAdminEmail,
       (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
       (process.env.SMTP_USER || '').trim().toLowerCase(),
-      'liasinata@gmail.com',
-      'citra23listrik@gmail.com',
-      'jeffreyadrian27@gmail.com',
-      'jeffreyadrian2702@gmail.com'
+      'lia.sinata@gmail.com',
     ].filter(Boolean);
 
     if (!allowedEmails.includes(inputEmail)) {
@@ -208,7 +205,7 @@ const forgotPassword = async (req, res) => {
     }
 
     return res.json({
-      message: `Tautan reset password berhasil dikirim ke ${registeredAdminEmail}. Silakan cek kotak masuk atau folder spam email Anda.`
+      message: `Tautan reset password berhasil dikirim ke ${targetEmail}. Silakan cek kotak masuk atau folder spam email Anda.`
     });
 
   } catch (err) {

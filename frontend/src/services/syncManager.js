@@ -31,8 +31,8 @@ export async function checkServerConnection() {
     return false;
   }
   try {
-    // Ping ringan ke API
-    await api.get('/barang/lookup', { params: { search: '' }, timeout: 4000 });
+    // Ping ringan ke endpoint publik API
+    await api.get('/health', { timeout: 4000 });
     isOnline.value = true;
     return true;
   } catch (err) {
@@ -51,7 +51,7 @@ export async function checkServerConnection() {
  * 1. Mirroring / Clone Katalog dari DB Server ke DB Client (IndexedDB)
  */
 export async function mirrorCatalogFromServer() {
-  if (!isOnline.value) return false;
+  if (!isOnline.value || !localStorage.getItem('token')) return false;
   try {
     syncStatusMessage.value = 'Menyinkronkan katalog barang dari server...';
     
@@ -261,6 +261,7 @@ export function initSyncService() {
   setInterval(async () => {
     const wasOnline = isOnline.value;
     const nowOnline = await checkServerConnection();
+    if (!localStorage.getItem('token')) return;
     if (!wasOnline && nowOnline) {
       await processSyncQueue();
     } else if (nowOnline && pendingCount.value > 0 && !isSyncing.value) {
@@ -271,7 +272,7 @@ export function initSyncService() {
   // Jika online saat aplikasi dimuat, sinkronkan antrean & perbarui katalog
   if (navigator.onLine) {
     checkServerConnection().then(online => {
-      if (online) {
+      if (online && localStorage.getItem('token')) {
         processSyncQueue().then(() => {
           mirrorCatalogFromServer();
         });

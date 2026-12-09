@@ -151,6 +151,7 @@ const getAllBarang = async (req, res) => {
     const search = req.query.search ? `%${req.query.search.trim()}%` : null;
     const kategoriId = req.query.kategori_id || null;
     const lowStock = req.query.low_stock === 'true';
+    const sortBy = req.query.sort || 'excel';
 
     let whereClause = 'WHERE b.deleted_at IS NULL';
     const params = [];
@@ -184,10 +185,24 @@ const getAllBarang = async (req, res) => {
       FROM barang b
       LEFT JOIN kategori k ON b.kategori_id = k.id
       ${whereClause}
+      ORDER BY b.id ASC
     `;
 
     const [allRows] = await pool.query(query, params);
-    allRows.sort((a, b) => naturalCollator.compare(a.nama_barang || '', b.nama_barang || ''));
+    if (sortBy === 'excel') {
+      allRows.sort((a, b) => a.id - b.id);
+    } else if (sortBy === 'terbaru') {
+      allRows.sort((a, b) => b.id - a.id);
+    } else if (sortBy === 'kode_asc') {
+      allRows.sort((a, b) => (a.kode_barang || '').localeCompare(b.kode_barang || ''));
+    } else if (sortBy === 'stok_asc') {
+      allRows.sort((a, b) => (a.stok_akhir || 0) - (b.stok_akhir || 0));
+    } else if (sortBy === 'nama_desc') {
+      allRows.sort((a, b) => naturalCollator.compare(b.nama_barang || '', a.nama_barang || ''));
+    } else {
+      // nama_asc
+      allRows.sort((a, b) => naturalCollator.compare(a.nama_barang || '', b.nama_barang || ''));
+    }
 
     const total = allRows.length;
     const paginatedRows = allRows.slice(offset, offset + limit);

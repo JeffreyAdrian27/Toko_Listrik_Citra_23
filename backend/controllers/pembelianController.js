@@ -117,6 +117,7 @@ const getPembelianHistory = async (req, res) => {
   try {
     const year = parseInt(req.query.tahun || new Date().getFullYear(), 10);
     const month = req.query.bulan && req.query.bulan !== 'all' ? parseInt(req.query.bulan, 10) : null;
+    const rawSearch = req.query.search ? req.query.search.trim() : '';
 
     let whereClause = 'WHERE YEAR(pb.tanggal) = ?';
     const params = [year];
@@ -124,6 +125,14 @@ const getPembelianHistory = async (req, res) => {
     if (month) {
       whereClause += ' AND MONTH(pb.tanggal) = ?';
       params.push(month);
+    }
+
+    if (rawSearch) {
+      const tokens = rawSearch.split(/\s+/).filter(Boolean);
+      tokens.forEach(tok => {
+        whereClause += ' AND (pb.nama_barang LIKE ? OR pb.kode_barang LIKE ?)';
+        params.push(`%${tok}%`, `%${tok}%`);
+      });
     }
 
     const [rows] = await pool.execute(`

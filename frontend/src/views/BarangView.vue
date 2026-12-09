@@ -45,6 +45,17 @@
             </select>
           </div>
 
+          <div style="width: 200px;">
+            <select v-model="filters.sort" @change="onFilterChange" class="form-select" title="Urutan susunan daftar barang">
+              <option value="excel">📋 Urutan Excel / Input</option>
+              <option value="nama_asc">🔤 Nama Barang (A - Z)</option>
+              <option value="nama_desc">🔤 Nama Barang (Z - A)</option>
+              <option value="kode_asc">🏷️ Kode Barang (A - Z)</option>
+              <option value="stok_asc">⚠️ Stok Paling Sedikit</option>
+              <option value="terbaru">⏱️ Terbaru Ditambahkan</option>
+            </select>
+          </div>
+
           <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; user-select: none;">
             <input
               type="checkbox"
@@ -940,7 +951,8 @@ const isFormModalLebihTinggi = computed(() => {
 const filters = reactive({
   search: '',
   kategori_id: '',
-  low_stock: false
+  low_stock: false,
+  sort: 'excel'
 });
 
 const pagination = reactive({
@@ -1313,7 +1325,19 @@ const fetchBarang = async () => {
       if (filters.low_stock) {
         filtered = filtered.filter(b => (b.stok_akhir || 0) <= 5);
       }
-      filtered.sort((a, b) => (a.nama_barang || '').localeCompare(b.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      if (filters.sort === 'excel') {
+        filtered.sort((a, b) => (a.id || 0) - (b.id || 0));
+      } else if (filters.sort === 'terbaru') {
+        filtered.sort((a, b) => (b.id || 0) - (a.id || 0));
+      } else if (filters.sort === 'kode_asc') {
+        filtered.sort((a, b) => (a.kode_barang || '').localeCompare(b.kode_barang || ''));
+      } else if (filters.sort === 'stok_asc') {
+        filtered.sort((a, b) => (a.stok_akhir || 0) - (b.stok_akhir || 0));
+      } else if (filters.sort === 'nama_desc') {
+        filtered.sort((a, b) => (b.nama_barang || '').localeCompare(a.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      } else {
+        filtered.sort((a, b) => (a.nama_barang || '').localeCompare(b.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      }
       pagination.total = filtered.length;
       pagination.totalPages = Math.ceil(filtered.length / pagination.limit) || 1;
       const start = (pagination.page - 1) * pagination.limit;
@@ -1334,7 +1358,8 @@ const fetchBarang = async () => {
           limit: pagination.limit,
           search: filters.search,
           kategori_id: filters.kategori_id,
-          low_stock: filters.low_stock
+          low_stock: filters.low_stock,
+          sort: filters.sort
         }
       }),
       minDelay
@@ -1364,7 +1389,19 @@ const fetchBarang = async () => {
       if (filters.low_stock) {
         filtered = filtered.filter(b => (b.stok_akhir || 0) <= 5);
       }
-      filtered.sort((a, b) => (a.nama_barang || '').localeCompare(b.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      if (filters.sort === 'excel') {
+        filtered.sort((a, b) => (a.id || 0) - (b.id || 0));
+      } else if (filters.sort === 'terbaru') {
+        filtered.sort((a, b) => (b.id || 0) - (a.id || 0));
+      } else if (filters.sort === 'kode_asc') {
+        filtered.sort((a, b) => (a.kode_barang || '').localeCompare(b.kode_barang || ''));
+      } else if (filters.sort === 'stok_asc') {
+        filtered.sort((a, b) => (a.stok_akhir || 0) - (b.stok_akhir || 0));
+      } else if (filters.sort === 'nama_desc') {
+        filtered.sort((a, b) => (b.nama_barang || '').localeCompare(a.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      } else {
+        filtered.sort((a, b) => (a.nama_barang || '').localeCompare(b.nama_barang || '', 'id', { numeric: true, sensitivity: 'base' }));
+      }
       pagination.total = filtered.length;
       pagination.totalPages = Math.ceil(filtered.length / pagination.limit) || 1;
       const start = (pagination.page - 1) * pagination.limit;

@@ -286,8 +286,29 @@
           </div>
         </div>
         
-        <!-- Baris Bawah (Di Bawah Judul): Filter Bulan & Tahun Berjajar Ke Samping -->
+        <!-- Baris Bawah (Di Bawah Judul): Search + Filter Bulan & Tahun Berjajar Ke Samping -->
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="search-input-box" style="position: relative; flex: 1; min-width: 240px; max-width: 340px;">
+            <Search :size="16" class="icon" />
+            <input
+              v-model="filter.search"
+              @input="onHistorySearchChange"
+              type="text"
+              class="form-input"
+              placeholder="Cari nama barang atau kode barang..."
+              style="height: 38px; font-size: 0.85rem; padding-right: 30px;"
+            />
+            <button
+              v-if="filter.search"
+              type="button"
+              @click="filter.search = ''; onFilterChange()"
+              style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; padding: 2px;"
+              title="Hapus pencarian"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+
           <select v-model="filter.bulan" @change="onFilterChange" class="form-select" style="width: auto; min-width: 185px; max-width: 230px; height: 38px; font-size: 0.85rem; padding: 6px 12px;">
             <option value="all">📅 Semua Bulan (1 Tahun Penuh)</option>
             <option v-for="(m, i) in monthNames" :key="i" :value="i + 1">{{ m }}</option>
@@ -362,10 +383,11 @@
                     type="button"
                     @click="openEditModal(row)"
                     class="btn btn-sm btn-secondary"
-                    style="padding: 4px 8px;"
-                    title="Koreksi Jumlah Masuk"
+                    style="padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600;"
+                    title="Edit / Koreksi Transaksi Pembelian"
                   >
                     <Edit2 :size="14" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
@@ -454,6 +476,22 @@
             </div>
 
             <div class="form-group" style="margin-bottom: 14px;">
+              <label class="form-label" style="font-weight: 700;">Harga Beli / Modal Satuan (Rp) <span style="color: red;">*</span></label>
+              <input
+                v-model.number="editForm.harga_beli"
+                type="number"
+                min="1"
+                step="any"
+                class="form-input num"
+                placeholder="Masukkan harga beli satuan"
+                required
+              />
+              <p class="form-help" style="margin-top: 4px; font-size: 0.775rem; color: var(--text-muted);">
+                Modal satuan pada data barang juga akan diperbarui.
+              </p>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
               <label class="form-label" style="font-weight: 700;">Jumlah Masuk (Unit) <span style="color: red;">*</span></label>
               <input
                 v-model.number="editForm.jumlah_masuk"
@@ -476,6 +514,11 @@
                 class="form-input"
                 required
               />
+            </div>
+
+            <div v-if="editForm.harga_beli > 0 && editForm.jumlah_masuk > 0" style="background: #EEF4FF; border: 1px solid var(--color-primary-border); padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.85rem; color: #334155; font-weight: 600;">Total Biaya Baru:</span>
+              <strong style="color: var(--color-primary); font-size: 1rem;">Rp {{ formatNumber(editForm.harga_beli * editForm.jumlah_masuk) }}</strong>
             </div>
           </div>
 
@@ -589,6 +632,7 @@ const monthNames = [
 ];
 
 const filter = reactive({
+  search: '',
   bulan: new Date().getMonth() + 1,
   tahun: new Date().getFullYear()
 });
@@ -622,6 +666,14 @@ const displayedHistoryPages = computed(() => {
   }
   return pages;
 });
+
+let historySearchTimeout = null;
+const onHistorySearchChange = () => {
+  clearTimeout(historySearchTimeout);
+  historySearchTimeout = setTimeout(() => {
+    onFilterChange();
+  }, 300);
+};
 
 const onFilterChange = () => {
   historyPage.value = 1;
@@ -990,7 +1042,11 @@ const fetchHistory = async () => {
   try {
     const [res] = await Promise.all([
       api.get('/pembelian', {
-        params: { bulan: filter.bulan, tahun: filter.tahun }
+        params: {
+          bulan: filter.bulan,
+          tahun: filter.tahun,
+          search: filter.search
+        }
       }),
       minDelay
     ]);
@@ -1032,12 +1088,16 @@ const editingRow = ref(null);
 const editSaving = ref(false);
 const editModalError = ref('');
 const editForm = reactive({
+  harga_beli: 0,
   jumlah_masuk: 1,
   tanggal: ''
 });
 
 const openEditModal = (row) => {
   editingRow.value = row;
+  const unitCostFromTotal = row.jumlah_masuk > 0 ? (Number(row.total_pembayaran || 0) / row.jumlah_masuk) : 0;
+  const fallbackCost = parseFloat(row.harga_baru_modal_satuan) || parseFloat(row.harga_lama) || 0;
+  editForm.harga_beli = unitCostFromTotal > 0 ? unitCostFromTotal : fallbackCost;
   editForm.jumlah_masuk = row.jumlah_masuk;
   editForm.tanggal = row.tanggal ? row.tanggal.split('T')[0] : '';
   editModalError.value = '';
@@ -1052,11 +1112,16 @@ const closeEditModal = () => {
 
 const submitEditPembelian = async () => {
   if (!editingRow.value || !editForm.jumlah_masuk) return;
+  if (!editForm.harga_beli || editForm.harga_beli <= 0) {
+    editModalError.value = 'Harga beli satuan harus lebih besar dari 0.';
+    return;
+  }
   editSaving.value = true;
   editModalError.value = '';
 
   try {
     const res = await api.put(`/pembelian/${editingRow.value.id}`, {
+      harga_beli: editForm.harga_beli,
       jumlah_masuk: editForm.jumlah_masuk,
       tanggal: editForm.tanggal
     });

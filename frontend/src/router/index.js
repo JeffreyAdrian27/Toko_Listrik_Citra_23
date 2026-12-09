@@ -90,7 +90,7 @@ router.beforeEach((to, from, next) => {
   const auth = useAuthStore();
 
   if (to.meta.public) {
-    if (auth.isAuthenticated) {
+    if (to.name !== 'ResetPassword' && auth.isAuthenticated) {
       return next(auth.isAdmin ? '/' : '/penjualan');
     }
     return next();

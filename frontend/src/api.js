@@ -44,7 +44,8 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/login' && currentPath !== '/reset-password') {
         window.location.href = '/login';
       }
     }
